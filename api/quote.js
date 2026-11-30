@@ -16,6 +16,7 @@
 // never in the public repo.
 
 const { sendToClientHub, fromOwnSite, readJson } = require('./_client-hub');
+const { sendResend } = require('./_email');
 
 const HCP_URL = 'https://api.housecallpro.com/leads';
 const TO_EMAIL = 'turfglowaz@gmail.com';
@@ -125,20 +126,12 @@ async function sendEmail(d, key) {
     row('Code', val(d.referral_or_promo_code)) + row('Heard via', val(d.heard_about_us)) + row('Marketing texts', val(d.texts_ok)) + row('Submitted', val(d.submitted)) +
     '</table></div></div>';
   const payload = {
-    from: 'TurfGlow Cleaning <onboarding@resend.dev>',
     to: [TO_EMAIL],
     subject: String(d._subject || ((started ? 'New lead — call now: ' : 'Quote details: ') + name)).slice(0, 200),
     html: html
   };
   if (d.email && String(d.email).trim()) payload.reply_to = String(d.email).trim();
-  const t = withTimeout(10000);
-  try {
-    const r = await fetch('https://api.resend.com/emails', {
-      method: 'POST', headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload), signal: t.signal
-    });
-    return r.ok;
-  } catch (e) { return false; } finally { t.done(); }
+  return sendResend(payload, key);
 }
 
 module.exports = async (req, res) => {

@@ -2,6 +2,8 @@
 // referred) to TurfGlow via Resend. No npm deps (built-in fetch). Returns 503
 // if RESEND_API_KEY is missing so the front-end falls back to formsubmit.co.
 
+const { sendResend } = require('./_email');
+
 module.exports = async (req, res) => {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
@@ -56,24 +58,11 @@ module.exports = async (req, res) => {
     '</div>';
 
   const payload = {
-    from: 'TurfGlow Cleaning <onboarding@resend.dev>',
     to: ['turfglowaz@gmail.com'],
     subject: 'New Referral — ' + referrer + ' (' + people.length + ' ' + (people.length === 1 ? 'person' : 'people') + ')',
     html: html
   };
 
-  try {
-    const r = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
-    if (!r.ok) {
-      const detail = await r.text();
-      return res.status(502).json({ error: 'Resend send failed', detail: detail });
-    }
-    return res.status(200).json({ ok: true });
-  } catch (e) {
-    return res.status(500).json({ error: String((e && e.message) || e) });
-  }
+  if (!(await sendResend(payload, key))) return res.status(502).json({ error: 'Resend send failed' });
+  return res.status(200).json({ ok: true });
 };
